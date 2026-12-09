@@ -22,7 +22,7 @@ import io.github.mrk1907.lagwatch.ui.theme.LagWatchTheme
 
 @Composable
 fun CheckScreen(modifier: Modifier = Modifier) {
-    var url by rememberSaveable{ mutableStateOf("http//") }
+    var url by rememberSaveable{ mutableStateOf("https://") }
     var result by rememberSaveable { mutableStateOf<String?>(null) }
 
     CheckContent(
@@ -70,6 +70,6 @@ fun CheckContent(
 @Composable
 private fun CheckContentPreview() {
     LagWatchTheme{
-        CheckContent("http://example.com",{},{},"200 OK / 123 ms")
+        CheckContent("https://example.com",{},{},"200 OK / 123 ms")
     }
 }
