@@ -11,25 +11,27 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.mrk1907.lagwatch.ui.theme.LagWatchTheme
 
 @Composable
-fun CheckScreen(modifier: Modifier = Modifier) {
-    var url by rememberSaveable{ mutableStateOf("http//") }
-    var result by rememberSaveable { mutableStateOf<String?>(null) }
+fun CheckScreen(
+    modifier: Modifier = Modifier,
+    viewModel: CheckViewModel = viewModel(),
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     CheckContent(
-        url = url,
-        onUrlChange = { url = it },
-        onCheckClick = { result = "200 OK / 123 ms (仮)"},
-        result = result,
+        url = uiState.url,
+        onUrlChange = viewModel::onUrlChange,
+        onCheckClick = viewModel::onCheckClick,
+        result = uiState.result,
+        isChecking = uiState.isChecking,
         modifier = modifier,
     )
 }
@@ -40,6 +42,7 @@ fun CheckContent(
     onUrlChange: (String) -> Unit,
     onCheckClick: () -> Unit,
     result: String?,
+    isChecking: Boolean,
     modifier: Modifier = Modifier,
 ){
     Column(
@@ -56,7 +59,7 @@ fun CheckContent(
         )
         Button(
             onClick = onCheckClick,
-            enabled = url.isNotBlank(),
+            enabled = url.isNotBlank() && !isChecking, // チェック中は押せない
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text("チェック")
@@ -70,6 +73,6 @@ fun CheckContent(
 @Composable
 private fun CheckContentPreview() {
     LagWatchTheme{
-        CheckContent("http://example.com",{},{},"200 OK / 123 ms")
+        CheckContent("https://example.com",{},{},"200 OK / 123 ms", isChecking = false)
     }
 }
