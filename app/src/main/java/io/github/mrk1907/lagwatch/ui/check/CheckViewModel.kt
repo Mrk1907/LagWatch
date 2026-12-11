@@ -8,7 +8,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import okio.IOException
+import java.io.InterruptedIOException
+import java.net.ConnectException
+import java.net.UnknownHostException
+import java.net.UnknownServiceException
+import javax.net.ssl.SSLException
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import java.io.IOException
 
 class CheckViewModel (
     private val checker: HttpChecker = HttpChecker(),
@@ -22,7 +28,13 @@ class CheckViewModel (
 
     fun onCheckClick() {
         if (_uiState.value.isChecking) return // ボタン連打の防止
-        val url = _uiState.value.url
+        val url = _uiState.value.url.trim()
+
+        // 通信前に、URLの形式をチェック
+        if (url.toHttpUrlOrNull() == null) {
+            _uiState.update { it.copy(result = "URLの形式が正しくありません（https:// から入力してください）") }
+            return
+        }
         _uiState.update { it.copy(isChecking = true, result = "チェック中...") }
 
         viewModelScope.launch {
@@ -30,11 +42,17 @@ class CheckViewModel (
                 val r = checker.check(url)
                 "${r.statusCode} / ${r.latencyMs} ms"
             } catch (e: IOException) {
-                "エラー: ${e.message}"
-            } catch (e: IllegalArgumentException) {
-                "URLが不正です"
+                e.toErrorMessage()
             }
             _uiState.update { it.copy(isChecking = false, result = message) }
         }
+    }
+    private fun IOException.toErrorMessage(): String = when (this) {
+        is UnknownHostException -> "ホストが見つかりません（URLかネット接続を確認してください）"
+        is InterruptedIOException -> "タイムアウトしました"
+        is ConnectException -> "接続できませんでした（サーバーが応答していない可能性があります）"
+        is SSLException -> "SSL/TLSのエラーです（証明書に問題がある可能性があります）"
+        is UnknownServiceException -> "http通信は許可されていません（https を使ってください）"
+        else -> "通信エラー：$message"
     }
 }
