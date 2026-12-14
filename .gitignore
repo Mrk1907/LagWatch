@@ -17,3 +17,6 @@ local.properties
 *.jks
 *.keystore
 keystore.properties
+
+# Release outputs (APK, AAB, mapping)
+/app/release/
